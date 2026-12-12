@@ -80,11 +80,13 @@ jobs:
       - name: build mccode
         run: cargo build --release --manifest-path mcp/Cargo.toml
       - name: doctor
-        run: mcp/target/release/mccode doctor
+        run: |
+          set -o pipefail
+          mcp/target/release/mccode doctor 2>&1 | tee e2e-output.txt
       - name: test
         run: |
           set -o pipefail
-          xvfb-run -a mcp/target/release/mccode test .mccode/e2e/ --junit e2e-report.xml 2>&1 | tee e2e-output.txt
+          xvfb-run -a mcp/target/release/mccode test .mccode/e2e/ --junit e2e-report.xml 2>&1 | tee -a e2e-output.txt
       - name: report failure
         if: failure()
         run: |
