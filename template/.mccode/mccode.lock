@@ -1,5 +1,5 @@
 # Pinned mccode release used by .mccode/Bootstrap.java. Properties format.
-version=0.1.0
+version=0.1.1
 repo=MitosV/McCode
 
 # The sha256 lines below are filled in by .github/workflows/release.yml when a release is

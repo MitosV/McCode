@@ -2,7 +2,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-use anyhow::{Context, anyhow};
+use anyhow::{Context, anyhow, bail};
 use serde_json::{Map, Value};
 
 use crate::discovery;
@@ -74,17 +74,49 @@ impl Done {
 pub fn run(force: bool) -> anyhow::Result<()> {
     let cwd = std::env::current_dir().context("failed to read the current directory")?;
     let root = discovery::find_project_root(&cwd).unwrap_or(cwd);
-    for done in install(&root, force)? {
+    let lock = release_lock().unwrap_or_else(|err| {
+        eprintln!("warning: {err:#}; writing a lock without hashes, fill it from the release page");
+        LOCK.to_owned()
+    });
+    for done in install(&root, &lock, force)? {
         println!("{}", done.line());
     }
     Ok(())
 }
 
-fn install(root: &Path, force: bool) -> anyhow::Result<Vec<Done>> {
+/// A binary cannot embed its own hash, so the lock with hashes comes from its release.
+fn release_lock() -> anyhow::Result<String> {
+    let version = env!("CARGO_PKG_VERSION");
+    let repo = LOCK
+        .lines()
+        .find_map(|line| line.strip_prefix("repo="))
+        .context("the embedded lock has no repo")?;
+    let url = format!("https://github.com/{repo}/releases/download/v{version}/mccode.lock");
+    let lock = ureq::get(&url)
+        .call()
+        .with_context(|| format!("failed to download {url}"))?
+        .body_mut()
+        .read_to_string()
+        .with_context(|| format!("failed to read {url}"))?;
+    check_lock(&lock, version)?;
+    Ok(lock)
+}
+
+fn check_lock(lock: &str, version: &str) -> anyhow::Result<()> {
+    if !lock.lines().any(|line| line.trim() == format!("version={version}")) {
+        bail!("the release lock does not pin version {version}");
+    }
+    if !lock.lines().any(|line| line.starts_with("sha256.")) {
+        bail!("the release lock has no sha256 lines");
+    }
+    Ok(())
+}
+
+fn install(root: &Path, lock: &str, force: bool) -> anyhow::Result<Vec<Done>> {
     let mut done = Vec::new();
     for (path, content) in [
         (BOOTSTRAP_PATH, BOOTSTRAP),
-        (LOCK_PATH, LOCK),
+        (LOCK_PATH, lock),
         (SKILL_E2E_PATH, SKILL_E2E),
         (SKILL_SCRIPT_PATH, SKILL_SCRIPT),
         (SKILL_DEBUG_PATH, SKILL_DEBUG),
@@ -211,6 +243,15 @@ fn write(path: &Path, content: &str) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_release_lock_must_pin_this_version_and_carry_hashes() {
+        let good = "version=1.2.3\nrepo=a/b\nsha256.mccode-x=00\n";
+        assert!(check_lock(good, "1.2.3").is_ok());
+        assert!(check_lock(good, "1.2.4").is_err());
+        assert!(check_lock("version=1.2.3\n# sha256.mccode-x=\n", "1.2.3").is_err());
+        assert!(check_lock("<html>Not Found</html>", "1.2.3").is_err());
+    }
+
     use super::*;
     use tempfile::TempDir;
 
@@ -226,7 +267,7 @@ mod tests {
     fn a_fresh_project_gets_every_file() {
         let dir = project();
 
-        let done = install(dir.path(), false).unwrap();
+        let done = install(dir.path(), LOCK, false).unwrap();
 
         assert_eq!(
             done.iter().map(Done::line).collect::<Vec<_>>(),
@@ -254,9 +295,9 @@ mod tests {
     #[test]
     fn a_second_run_changes_nothing() {
         let dir = project();
-        install(dir.path(), false).unwrap();
+        install(dir.path(), LOCK, false).unwrap();
 
-        let done = install(dir.path(), false).unwrap();
+        let done = install(dir.path(), LOCK, false).unwrap();
 
         assert!(done.iter().all(|entry| entry.outcome == Outcome::Skipped), "{done:?}");
         assert_eq!(read(dir.path(), MCP_JSON_PATH), MCP_JSON);
