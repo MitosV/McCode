@@ -103,6 +103,7 @@ fn next_id_in(dir: &Path, project: &Path, side: Side) -> String {
 }
 
 /// Whether `pid` is a running process; an exited but unreaped one counts as dead.
+#[cfg(unix)]
 pub(crate) fn is_alive(pid: u32) -> bool {
     probe(&[pid]).is_none_or(|system| alive_in(&system, pid))
 }

@@ -26,7 +26,9 @@ use crate::paths;
 
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(180);
 const POLL_INTERVAL: Duration = Duration::from_millis(500);
+#[cfg(unix)]
 const KILL_GRACE: Duration = Duration::from_secs(15);
+#[cfg(unix)]
 const KILL_POLL_INTERVAL: Duration = Duration::from_millis(200);
 const LOG_TAIL_LINES: usize = 40;
 const LOG_TAIL_BYTES: u64 = 256 * 1024;
