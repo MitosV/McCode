@@ -84,7 +84,7 @@ jobs:
       - name: test
         run: |
           set -o pipefail
-          xvfb-run -a mcp/target/release/mccode test e2e/ --junit e2e-report.xml 2>&1 | tee e2e-output.txt
+          xvfb-run -a mcp/target/release/mccode test .mccode/e2e/ --junit e2e-report.xml 2>&1 | tee e2e-output.txt
       - name: report failure
         if: failure()
         run: |

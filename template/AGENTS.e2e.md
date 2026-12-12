@@ -15,4 +15,4 @@ Verify a change in the game, not only by reading code:
 
 Tools that take `instance` use the only live instance that can serve them when it is omitted.
 `ops` lists every op the bridge answers, including the ops registered by mods, and `call` runs
-one. `run_test` runs a YAML script of `e2e/`; `mccode test` runs the same scripts from a terminal.
+one. `run_test` runs a YAML script of `.mccode/e2e/`; `mccode test` runs the same scripts from a terminal.

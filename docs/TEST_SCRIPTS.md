@@ -97,16 +97,16 @@ stops the instances it started, unless `keep` is true; also after a failure or a
 mccode test [FILES...] [--junit <path>] [--keep]
 ```
 
-Without files it runs every `e2e/**/*.yaml` of the project. It prints one line per step
+Without files it runs every `.mccode/e2e/**/*.yaml` of the project. It prints one line per step
 as it finishes, a summary per file and the log of a failed instance; `--junit` writes a
 JUnit XML report (one `testsuite` per file, one `testcase` per step) and `--keep` leaves
 the instances running. The exit code is 1 when any test failed.
 
 ```
-e2e/smoke.yaml
+.mccode/e2e/smoke.yaml
   ok   1 command (31 ms)
   FAIL 2 expect: creative equals true: got false
-FAIL e2e/smoke.yaml (smoke): 1/2 steps in 41234 ms
+FAIL .mccode/e2e/smoke.yaml (smoke): 1/2 steps in 41234 ms
 ```
 
 ## MCP

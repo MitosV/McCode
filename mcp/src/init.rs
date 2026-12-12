@@ -13,7 +13,7 @@ const MCP_JSON: &str = include_str!("../../template/.mcp.json");
 const SKILL_E2E: &str = include_str!("../../template/.claude/skills/mccode-e2e/SKILL.md");
 const SKILL_SCRIPT: &str = include_str!("../../template/.claude/skills/mccode-script/SKILL.md");
 const SKILL_DEBUG: &str = include_str!("../../template/.claude/skills/mccode-debug/SKILL.md");
-const SMOKE: &str = include_str!("../../e2e/smoke.yaml");
+const SMOKE: &str = include_str!("../../.mccode/e2e/smoke.yaml");
 const AGENTS_SECTION: &str = include_str!("../../template/AGENTS.e2e.md");
 
 const BOOTSTRAP_PATH: &str = ".mccode/Bootstrap.java";
@@ -21,7 +21,7 @@ const LOCK_PATH: &str = ".mccode/mccode.lock";
 const SKILL_E2E_PATH: &str = ".claude/skills/mccode-e2e/SKILL.md";
 const SKILL_SCRIPT_PATH: &str = ".claude/skills/mccode-script/SKILL.md";
 const SKILL_DEBUG_PATH: &str = ".claude/skills/mccode-debug/SKILL.md";
-const SMOKE_PATH: &str = "e2e/smoke.yaml";
+const SMOKE_PATH: &str = ".mccode/e2e/smoke.yaml";
 const MCP_JSON_PATH: &str = ".mcp.json";
 const AGENTS_PATH: &str = "AGENTS.md";
 const MCP_SERVER: &str = "mccode";
@@ -147,8 +147,8 @@ fn install_file(root: &Path, rel: &'static str, content: &str, force: bool) -> a
 }
 
 fn install_smoke(root: &Path, force: bool) -> anyhow::Result<Done> {
-    if holds_yaml(&root.join("e2e")) {
-        return Ok(Done::skipped(SMOKE_PATH, "e2e/ already holds YAML scripts"));
+    if holds_yaml(&root.join(".mccode").join("e2e")) {
+        return Ok(Done::skipped(SMOKE_PATH, ".mccode/e2e/ already holds YAML scripts"));
     }
     install_file(root, SMOKE_PATH, SMOKE, force)
 }
@@ -395,8 +395,8 @@ mod tests {
     #[test]
     fn the_smoke_script_spares_a_project_with_scripts_of_its_own() {
         let dir = project();
-        fs::create_dir_all(dir.path().join("e2e/blocks")).unwrap();
-        fs::write(dir.path().join("e2e/blocks/portal.yaml"), "name: portal\n").unwrap();
+        fs::create_dir_all(dir.path().join(".mccode/e2e/blocks")).unwrap();
+        fs::write(dir.path().join(".mccode/e2e/blocks/portal.yaml"), "name: portal\n").unwrap();
 
         let done = install_smoke(dir.path(), true).unwrap();
 

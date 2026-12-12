@@ -22,7 +22,7 @@ Minecraft 1.21.1, Fabric Loader 0.20.1, Java 21. Mappings: **Yarn 1.21.1+build.3
 Single module. Client-only code lives in `com.mitosv.mccode.client` and is only reachable from the client entrypoint.
 
 ## Testing
-Test in-game with this repo's own `mccode` MCP server (`.mcp.json` points at `mcp/target/release/mccode`; rebuild it after bridge or server changes): `launch`, `command`, `press_key`/`look`, then verify with `player_state`, `screenshot` and `logs`; `stop` every instance. Regression check: `mcp/target/release/mccode test e2e/smoke.yaml`. Tool reference: `docs/TOOLS.md`.
+Test in-game with this repo's own `mccode` MCP server (`.mcp.json` points at `mcp/target/release/mccode`; rebuild it after bridge or server changes): `launch`, `command`, `press_key`/`look`, then verify with `player_state`, `screenshot` and `logs`; `stop` every instance. Regression check: `mcp/target/release/mccode test .mccode/e2e/smoke.yaml`. Tool reference: `docs/TOOLS.md`.
 
 ## MCP server (Rust, `mcp/`)
 - Rust 2024 edition, `rmcp` for MCP, `tokio` async. Must build and behave the same on Windows, Linux and macOS: no shell scripts, use `std::path` and platform `cfg` blocks where behavior differs.

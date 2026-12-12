@@ -310,7 +310,7 @@ pub fn parse(yaml: &str) -> anyhow::Result<Script> {
 
 pub fn discover(root: &Path) -> anyhow::Result<Vec<PathBuf>> {
     let mut files = Vec::new();
-    collect(&root.join("e2e"), &mut files)?;
+    collect(&root.join(".mccode").join("e2e"), &mut files)?;
     files.sort();
     Ok(files)
 }
@@ -1677,7 +1677,7 @@ steps:
 
     #[test]
     fn a_run_that_never_started_reports_the_message() {
-        let result = TestResult::invalid("smoke", "e2e/smoke.yaml: step 1: unknown action `jump`");
+        let result = TestResult::invalid("smoke", ".mccode/e2e/smoke.yaml: step 1: unknown action `jump`");
 
         assert!(!result.passed);
         assert!(result.steps.is_empty());
@@ -1725,12 +1725,12 @@ steps:
                 log_tail: "[12:00] <crash>".to_owned(),
             }),
         };
-        let reports = [Report { file: "e2e/smoke.yaml".to_owned(), result }];
+        let reports = [Report { file: ".mccode/e2e/smoke.yaml".to_owned(), result }];
 
         let xml = junit(&reports);
 
         assert!(xml.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuites>"), "{xml}");
-        assert!(xml.contains("<testsuite name=\"e2e/smoke.yaml\" tests=\"2\" failures=\"1\" time=\"1.500\">"), "{xml}");
+        assert!(xml.contains("<testsuite name=\".mccode/e2e/smoke.yaml\" tests=\"2\" failures=\"1\" time=\"1.500\">"), "{xml}");
         assert!(xml.contains("<testcase classname=\"smoke\" name=\"1 look\" time=\"0.012\">"), "{xml}");
         assert!(
             xml.contains("<failure message=\"creative equals true: got &quot;false&quot; &amp; &lt;none&gt;\">[12:00] &lt;crash&gt;</failure>"),
@@ -1778,15 +1778,15 @@ steps:
     fn discover_collects_every_yaml_under_e2e() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        fs::create_dir_all(root.join("e2e/nested")).unwrap();
-        fs::write(root.join("e2e/smoke.yaml"), "name: smoke\nsteps: []\n").unwrap();
-        fs::write(root.join("e2e/nested/other.yaml"), "name: other\nsteps: []\n").unwrap();
-        fs::write(root.join("e2e/notes.md"), "not a script").unwrap();
+        fs::create_dir_all(root.join(".mccode/e2e/nested")).unwrap();
+        fs::write(root.join(".mccode/e2e/smoke.yaml"), "name: smoke\nsteps: []\n").unwrap();
+        fs::write(root.join(".mccode/e2e/nested/other.yaml"), "name: other\nsteps: []\n").unwrap();
+        fs::write(root.join(".mccode/e2e/notes.md"), "not a script").unwrap();
         fs::write(root.join("outside.yaml"), "name: outside\nsteps: []\n").unwrap();
 
         assert_eq!(
             discover(root).unwrap(),
-            [root.join("e2e/nested/other.yaml"), root.join("e2e/smoke.yaml")]
+            [root.join(".mccode/e2e/nested/other.yaml"), root.join(".mccode/e2e/smoke.yaml")]
         );
         assert!(discover(&root.join("missing")).unwrap().is_empty());
     }

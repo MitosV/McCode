@@ -1,6 +1,6 @@
 ---
 name: mccode-script
-description: Write and run YAML end-to-end test scripts for a Minecraft mod with mccode, the e2e/*.yaml format, its matchers, the run_test MCP tool and the `mccode test` CLI with JUnit output. Use when asked to add an automated in-game test, to turn a manual verification into a script, or to run the e2e suite of a project.
+description: Write and run YAML end-to-end test scripts for a Minecraft mod with mccode, the .mccode/e2e/*.yaml format, its matchers, the run_test MCP tool and the `mccode test` CLI with JUnit output. Use when asked to add an automated in-game test, to turn a manual verification into a script, or to run the e2e suite of a project.
 ---
 
 # End-to-end test scripts
@@ -56,7 +56,7 @@ all be present), `gt`, `lt`, `exists` (`true` or `false`).
   script itself). Every step arrives as a progress and a log notification. The answer is
   `{name, passed, duration_ms, steps: [{index, name, action, passed, duration_ms, detail, screenshot?}], failure?}`.
 - CLI: `mccode test [FILES...] [--junit <path>] [--keep]` runs the given files, or every
-  `e2e/**/*.yaml` of the project, prints one line per step and exits 1 when a test failed.
+  `.mccode/e2e/**/*.yaml` of the project, prints one line per step and exits 1 when a test failed.
   `--junit` writes one `testsuite` per file and one `testcase` per step.
 
 The run stops at the first failing step and stops the instances it started, also after a failure

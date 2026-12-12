@@ -52,7 +52,7 @@ These files go in the project root and are committed. They contain no machine-sp
 ```
 
 The easiest way to add them is `mccode init` (see [Installing the binary](#installing-the-binary)),
-which also adds the agent skills, an `AGENTS.md` section and an example test in `e2e/smoke.yaml`:
+which also adds the agent skills, an `AGENTS.md` section and an example test in `.mccode/e2e/smoke.yaml`:
 
 ```
 cd my-mod
@@ -152,7 +152,7 @@ errors with a message that says what to fix. The full reference is in
 
 ## Test scripts
 
-Repeatable checks go in YAML files under `e2e/`:
+Repeatable checks go in YAML files under `.mccode/e2e/`:
 
 ```yaml
 name: smoke
@@ -173,12 +173,12 @@ The runner validates the whole file before launching anything, starts the instan
 joining clients to load the world, runs the steps in order and stops at the first failure, which
 it reports with the end of the failing instance's log. It always stops the instances it started.
 
-From an agent, `run_test {"path": "e2e/smoke.yaml"}` reports progress as each step finishes. From
+From an agent, `run_test {"path": ".mccode/e2e/smoke.yaml"}` reports progress as each step finishes. From
 a terminal:
 
 ```
-mccode test                                   # every e2e/**/*.yaml
-mccode test e2e/smoke.yaml --junit build/e2e.xml
+mccode test                                   # every .mccode/e2e/**/*.yaml
+mccode test .mccode/e2e/smoke.yaml --junit build/e2e.xml
 ```
 
 Actions, matchers (`equals`, `contains`, `gt`, `wait_for` with a timeout, ...) and the report

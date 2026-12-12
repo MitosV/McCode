@@ -89,7 +89,7 @@ enum Command {
     },
     /// Run YAML end-to-end test scripts, one line per step.
     Test {
-        /// Script files; every `e2e/**/*.yaml` of the project when omitted.
+        /// Script files; every `.mccode/e2e/**/*.yaml` of the project when omitted.
         files: Vec<PathBuf>,
         /// Write a JUnit XML report of the run.
         #[arg(long)]
@@ -158,7 +158,7 @@ async fn main() -> anyhow::Result<()> {
             let root = tools::project_root()?;
             let files = if files.is_empty() { testrun::discover(&root)? } else { testrun::expand(files)? };
             if files.is_empty() {
-                bail!("no e2e/**/*.yaml script found in {}", root.display());
+                bail!("no .mccode/e2e/**/*.yaml script found in {}", root.display());
             }
             let pool = Pool::default();
             let mut reports = Vec::new();
@@ -414,9 +414,9 @@ mod tests {
             other => panic!("unexpected command: {other:?}"),
         }
 
-        match parse(&["mccode", "test", "e2e/smoke.yaml", "e2e/other.yaml", "--junit", "out/report.xml", "--keep"]) {
+        match parse(&["mccode", "test", ".mccode/e2e/smoke.yaml", ".mccode/e2e/other.yaml", "--junit", "out/report.xml", "--keep"]) {
             Command::Test { files, junit, keep } => {
-                assert_eq!(files, [PathBuf::from("e2e/smoke.yaml"), PathBuf::from("e2e/other.yaml")]);
+                assert_eq!(files, [PathBuf::from(".mccode/e2e/smoke.yaml"), PathBuf::from(".mccode/e2e/other.yaml")]);
                 assert_eq!(junit, Some(PathBuf::from("out/report.xml")));
                 assert!(keep);
             }
@@ -456,8 +456,8 @@ mod tests {
         };
 
         assert_eq!(
-            summary(Path::new("e2e/smoke.yaml"), &result),
-            "FAIL e2e/smoke.yaml (smoke): 1/2 steps in 1234 ms"
+            summary(Path::new(".mccode/e2e/smoke.yaml"), &result),
+            "FAIL .mccode/e2e/smoke.yaml (smoke): 1/2 steps in 1234 ms"
         );
     }
 }

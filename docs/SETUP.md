@@ -16,12 +16,12 @@ nearest one holding a build file, else the current directory:
 | --- | --- |
 | `.mccode/Bootstrap.java`, `.mccode/mccode.lock` | written |
 | `.claude/skills/mccode-e2e/SKILL.md`, `mccode-script/SKILL.md`, `mccode-debug/SKILL.md` | written |
-| `e2e/smoke.yaml` | written only when `e2e/` holds no `*.yaml` at any depth |
+| `.mccode/e2e/smoke.yaml` | written only when `.mccode/e2e/` holds no `*.yaml` at any depth |
 | `.mcp.json` | created, or the `mccode` server added to the `mcpServers` object that is already there; every other key is kept |
 | `AGENTS.md` | created with the testing section, or the section appended once to the file that exists |
 
 A file that exists with different content is kept and reported as skipped, unless `--force`
-overwrites it: `AGENTS.md` is never overwritten, only appended to, and `e2e/` is never touched
+overwrites it: `AGENTS.md` is never overwritten, only appended to, and `.mccode/e2e/` is never touched
 when it already has scripts. `init` prints one line per file, `created`, `updated` or `skipped`
 with the reason. A `.mcp.json` that is not valid JSON stops the run and is left untouched; the
 files installed before it stay in place. The merged `.mcp.json` is rewritten as pretty JSON with

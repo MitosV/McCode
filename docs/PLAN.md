@@ -44,7 +44,7 @@ Status (2026-12-11): phases 1-4, 6 and 7 done and verified on Linux against real
 1. **Core**: Rust crate (`rmcp`), discovery, launcher, instance registry, bridge protocol client, `mccode doctor` (JDK, display, GPU/Mesa, ports, clean-jar check). Verify rmcp supports structured output, output schemas and progress notifications before committing to it.
 2. **Bridge**: port McpMinecraft's mod into this repo: sysprop-only config, port 0, instance id, renamed ops, no fabric-api.
 3. **Tools**: instances (launch/stop/list/kill/logs), server (command with captured output, world, players), client (input, look/walk_to, GUI, screenshot to file + optional inline image), connect client↔server, wait/assert helpers. Small stable JSON results with `structuredContent` + `outputSchema`, fixed error codes.
-4. **Test scripts**: YAML steps (`launch`, `run`, `press`, `look`, `wait`, `expect`, `screenshot`), streamed per-step progress over MCP; `mccode test e2e/*.yaml` CLI with JUnit output for CI.
+4. **Test scripts**: YAML steps (`launch`, `run`, `press`, `look`, `wait`, `expect`, `screenshot`), streamed per-step progress over MCP; `mccode test .mccode/e2e/*.yaml` CLI with JUnit output for CI.
 5. **Release**: GitHub Actions matrix (linux x64/arm64, macOS arm64/x64, windows x64), bridge jar built first and embedded, checksums published; headless smoke test on Linux CI.
 6. **Docs and skills**: README, AGENTS reference, tool reference (technical English); skills: `mccode-e2e`, `mccode-script`, `mccode-debug`.
-7. **Template**: apply bootstrap, skills, AGENTS testing section and `e2e/smoke.yaml` to `../McTemplate`.
+7. **Template**: apply bootstrap, skills, AGENTS testing section and `.mccode/e2e/smoke.yaml` to `../McTemplate`.
