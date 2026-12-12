@@ -82,7 +82,14 @@ jobs:
       - name: doctor
         run: mcp/target/release/mccode doctor
       - name: test
-        run: xvfb-run -a mcp/target/release/mccode test e2e/
+        run: |
+          set -o pipefail
+          xvfb-run -a mcp/target/release/mccode test e2e/ --junit e2e-report.xml 2>&1 | tee e2e-output.txt
+      - name: report failure
+        if: failure()
+        run: |
+          # Annotations are readable without signing in, unlike job logs.
+          tail -c 4000 e2e-output.txt | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g' | sed 's/^/::error title=e2e output::/'
       - name: locate instance logs
         id: runs
         if: failure()

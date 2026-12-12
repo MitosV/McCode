@@ -156,7 +156,7 @@ async fn main() -> anyhow::Result<()> {
         Command::Init { force } => init::run(force),
         Command::Test { files, junit, keep } => {
             let root = tools::project_root()?;
-            let files = if files.is_empty() { testrun::discover(&root)? } else { files };
+            let files = if files.is_empty() { testrun::discover(&root)? } else { testrun::expand(files)? };
             if files.is_empty() {
                 bail!("no e2e/**/*.yaml script found in {}", root.display());
             }

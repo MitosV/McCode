@@ -315,6 +315,22 @@ pub fn discover(root: &Path) -> anyhow::Result<Vec<PathBuf>> {
     Ok(files)
 }
 
+/// Replaces each directory in `paths` with the `*.yaml` files under it, sorted.
+pub fn expand(paths: Vec<PathBuf>) -> anyhow::Result<Vec<PathBuf>> {
+    let mut files = Vec::new();
+    for path in paths {
+        if path.is_dir() {
+            let mut found = Vec::new();
+            collect(&path, &mut found)?;
+            found.sort();
+            files.extend(found);
+        } else {
+            files.push(path);
+        }
+    }
+    Ok(files)
+}
+
 fn collect(dir: &Path, files: &mut Vec<PathBuf>) -> anyhow::Result<()> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
@@ -1214,6 +1230,21 @@ fn number_value(number: &serde_yaml_ng::Number) -> Option<Value> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn expand_replaces_directories_with_their_yaml_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let e2e = dir.path().join("e2e");
+        fs::create_dir_all(e2e.join("nested")).unwrap();
+        fs::write(e2e.join("b.yaml"), "").unwrap();
+        fs::write(e2e.join("nested/a.yaml"), "").unwrap();
+        fs::write(e2e.join("notes.txt"), "").unwrap();
+        let single = dir.path().join("one.yaml");
+
+        let files = expand(vec![single.clone(), e2e.clone()]).unwrap();
+
+        assert_eq!(files, [single, e2e.join("b.yaml"), e2e.join("nested/a.yaml")]);
+    }
+
     use super::*;
     use serde_json::json;
 
