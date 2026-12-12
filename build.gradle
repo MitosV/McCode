@@ -1,0 +1,83 @@
+plugins {
+	id 'fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+repositories {
+	mavenCentral()
+}
+
+loom {
+	mods {
+		"mccode" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Never in the remapped jar: the bridge must not demand fabric-api from the project it debugs. The
+	// lifecycle, tick and chat hooks are the bridge's own mixins; fabric-api only runs the game for development.
+	modLocalRuntime "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Minecraft ships netty but not netty-codec-http, so it has no websocket handler; this library adds no
+	// transitives beyond slf4j-api, which is already on the classpath. Goes jar-in-jar.
+	include(implementation("org.java-websocket:Java-WebSocket:${project.java_websocket_version}"))
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_$projectName"}
+	}
+}
+
+// The MCP server injects this jar into the project being debugged; the fixed name keeps the version out of the launcher.
+tasks.register('syncBridgeJar', Copy) {
+	description = 'Copies the remapped bridge jar into the MCP server resources.'
+	group = 'build'
+	from tasks.remapJar
+	into layout.projectDirectory.dir('mcp/resources')
+	rename { 'bridge.jar' }
+}
+
+tasks.named('build') {
+	finalizedBy tasks.named('syncBridgeJar')
+}
+
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+
+	repositories {
+	}
+}

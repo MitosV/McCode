@@ -1,0 +1,14 @@
+name: smoke
+timeout: 300
+keep: false
+instances:
+  server: {side: server}
+  player: {side: client, join: server, headless: true}
+steps:
+  - command: {on: server, run: "time set noon"}
+  - command: {on: server, run: "gamemode creative @a"}
+  - look: {on: player, yaw: 90, pitch: 0}
+  - key: {on: player, key: forward, action: hold, hold_ticks: 40}
+  - wait: {on: player, ticks: 45}
+  - expect: {on: player, op: client.player, path: creative, equals: true}
+  - screenshot: {on: player, name: after-walk}

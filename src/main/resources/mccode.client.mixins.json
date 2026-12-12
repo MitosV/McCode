@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.mitosv.mccode.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "KeyboardInvoker",
+    "MessageHandlerMixin",
+    "MixinClientPlayNetworkHandler",
+    "MixinMinecraftClient",
+    "MixinWindow",
+    "MouseInvoker"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

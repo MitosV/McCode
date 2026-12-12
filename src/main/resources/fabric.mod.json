@@ -1,0 +1,33 @@
+{
+	"schemaVersion": 1,
+	"id": "mccode",
+	"version": "${version}",
+	"name": "McCode",
+	"description": "End-to-end testing toolkit for Minecraft mods: a Fabric bridge mod plus an MCP server that launches headless instances, runs server commands, drives the local player, captures screenshots and executes real-time test scripts across parallel projects.",
+	"authors": [
+		"mitosv"
+	],
+	"license": "CC0-1.0",
+	"icon": "assets/mccode/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.mitosv.mccode.McCode"
+		],
+		"client": [
+			"com.mitosv.mccode.client.McCodeClient"
+		]
+	},
+	"mixins": [
+		"mccode.mixins.json",
+		{
+			"config": "mccode.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.15.0",
+		"minecraft": "~1.21.1",
+		"java": ">=21"
+	}
+}

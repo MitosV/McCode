@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mccode": {
+      "command": "java",
+      "args": ["-Xmx32m", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", ".mccode/Bootstrap.java"]
+    }
+  }
+}

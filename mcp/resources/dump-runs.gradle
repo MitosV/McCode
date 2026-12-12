@@ -1,0 +1,32 @@
+// Injected with --init-script by mccode; never modifies the project.
+def selected = (gradle.startParameter.projectProperties['mccode.tasks'] ?: 'runClient,runServer').split(',') as Set
+
+allprojects {
+    tasks.register('mccodePrepare') {
+        def runs = project.tasks.withType(JavaExec).matching { it.name.startsWith('run') }
+        dependsOn { runs.findAll { selected.contains(it.name) }.collect { it.taskDependencies.getDependencies(it) }.flatten() }
+        doLast {
+            runs.each { t ->
+                def java = t.javaLauncher.getOrNull()?.executablePath?.asFile?.absolutePath ?: t.executable
+                // Older Loom (e.g. architectury-loom 1.9) only applies its game JVM args inside exec().
+                def internal = []
+                for (def c = t.class; c != null; c = c.superclass) {
+                    def getter = c.declaredMethods.find { it.name == 'getInternalJvmArgs' && it.parameterCount == 0 }
+                    if (getter) { getter.accessible = true; internal = getter.invoke(t).getOrElse([]); break }
+                }
+                def jvmArgs = (internal + t.allJvmArgs).findAll { !it.startsWith('@') }.unique()
+                def out = [
+                    project   : project.path,
+                    task      : t.name,
+                    java      : java,
+                    main      : t.mainClass.getOrNull(),
+                    jvmArgs   : jvmArgs,
+                    args      : t.args + t.argumentProviders.collectMany { it.asArguments() as List },
+                    workingDir: t.workingDir.absolutePath,
+                    classpath : t.classpath.files.collect { it.absolutePath },
+                ]
+                println 'MCCODE_RUN ' + groovy.json.JsonOutput.toJson(out)
+            }
+        }
+    }
+}

@@ -1,0 +1,11 @@
+# Pinned mccode release used by .mccode/Bootstrap.java. Properties format.
+version=0.1.0
+repo=MitosV/McCode
+
+# The sha256 lines below are filled in by .github/workflows/release.yml when a release is
+# published, one per asset; Bootstrap refuses to download an asset whose hash is missing.
+# sha256.mccode-x86_64-unknown-linux-gnu=
+# sha256.mccode-aarch64-unknown-linux-gnu=
+# sha256.mccode-x86_64-apple-darwin=
+# sha256.mccode-aarch64-apple-darwin=
+# sha256.mccode-x86_64-pc-windows-msvc.exe=
