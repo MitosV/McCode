@@ -16,6 +16,8 @@ jobs:
           distribution: 'temurin'
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
+      - name: setup gradle
+        uses: gradle/actions/setup-gradle@v6
       - name: build
         run: ./gradlew build
       - name: upload bridge jar
