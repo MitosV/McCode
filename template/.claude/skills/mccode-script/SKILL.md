@@ -33,7 +33,7 @@ Actions, each with `on`; omit `on` when exactly one instance can serve the actio
 | --- | --- |
 | `command` | `run` (no leading slash), `expect_contains` |
 | `look` | `yaw`, `pitch` (degrees), `relative` |
-| `key` | `key`, `action` (`tap`, `press`, `release`, `hold`), `hold_ticks` |
+| `key` | `key` (or a combination such as `f3+b`), `action` (`tap`, `press`, `release`, `hold`), `hold_ticks` |
 | `type` | `text` |
 | `chat` | `message` (a leading `/` sends a command) |
 | `wait` | `ticks` (on a client) or `seconds` (no instance) |

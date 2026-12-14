@@ -135,7 +135,7 @@ another session, and `stop` ends them.
 | `player_state` | Position, rotation, health, food, game mode, hotbar, target |
 | `world_state` | Dimension, time, weather, nearby entities |
 | `screen_info` | The open screen and its widgets with their coordinates |
-| `press_key` | Presses, releases, taps or holds a key or a key binding |
+| `press_key` | Presses, releases, taps or holds a key, a key binding or a combination such as `f3+b` |
 | `look` | Turns the camera, absolutely or relative to the current view |
 | `type_text` | Types into the focused text field |
 | `send_chat` | Sends a chat message, or a command with a leading `/` |

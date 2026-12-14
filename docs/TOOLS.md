@@ -42,11 +42,18 @@ Starts a client or a server of the project and waits until its bridge answers.
 | `side` | `"client"` \| `"server"` |: | Which game to start |
 | `headless` | boolean | `true` | Hidden client window; a server is always headless |
 | `join` | string |: | Id of a live **server** instance of this project the client joins right after start |
+| `address` | string |: | `host:port` of an external server the client joins right after start; excludes `join` |
+| `mods_dir` | string |: | Extra mods loaded next to the bridge: a jar or a folder of jars, relative to the project root or absolute |
+| `online` | boolean | `false` | Sign the client in with the Microsoft account stored by `mccode login` (needed by online-mode servers) |
 
 - Output: `{ "id": "client-1", "side": "client", "pid": 1234, "port": 41231, "server_port": 41232, "game_port": null, "game_dir": "…", "log_path": "…" }`.
   `port` is the bridge port, `server_port` the integrated server bridge of a client (`null` for a
   dedicated server), `game_port` the port a dedicated server listens on for players (`null` for a
   client).
+- `online` needs a one-time `mccode login` with `MCCODE_MSA_CLIENT_ID` set to an Azure app client id
+  approved for the Minecraft services API. The refresh token lives in `<cache>/mccode/account.json`
+  (mode 600); the access token is minted on every launch and passed on the command line, never
+  written to the argfile.
 - Ids are `client-N` / `server-N`, unique per project; a client launched with `join` gets
   `--quickPlayMultiplayer 127.0.0.1:<game_port>` and its player name is the id without the dash.
 - Errors: `join needs a client launch`, `unknown instance id`, `is not a dedicated server`, `has no
@@ -168,9 +175,13 @@ Read-only client state; each takes `instance` (optional) and answers `{ "result"
 | Argument | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `instance` | string |: | Instance id |
-| `key` | string |: | Action (`forward`, `back`, `left`, `right`, `jump`, `sneak`, `sprint`, `attack`, `use`, `pick_item`, `drop`, `inventory`, `chat`, `command`, `playerlist`, `swap_hands`, `screenshot`, `togglePerspective`, `advancements`, `socialInteractions`), slot (`hotbar.1`…`hotbar.9`), mouse button (`mouse_left`, `right_click`, `middle_click`), GLFW key (`w`, `escape`, `f3`, `space`) or translation key (`key.keyboard.left.shift`) |
+| `key` | string |: | Action (`forward`, `back`, `left`, `right`, `jump`, `sneak`, `sprint`, `attack`, `use`, `pick_item`, `drop`, `inventory`, `chat`, `command`, `playerlist`, `swap_hands`, `screenshot`, `togglePerspective`, `advancements`, `socialInteractions`), slot (`hotbar.1`…`hotbar.9`), mouse button (`mouse_left`, `right_click`, `middle_click`), GLFW key (`w`, `escape`, `f3`, `space`) or translation key (`key.keyboard.left.shift`); a combination joins keys with `+` (`f3+b`, `f3+g`, `left.shift+key.mouse.left`) |
 | `action` | string | `"tap"` | `tap`, `press`, `release` or `hold` |
 | `hold_ticks` | integer |: | Ticks the key stays down; required by `hold` |
+
+- A combination presses its keys in order, keeps them down while the last one goes down, and releases
+  them in reverse order, so `f3+b` toggles hitboxes without opening the debug screen. Minecraft reads
+  combinations from GLFW's physical key state; the bridge reports the keys it holds there too.
 
 - Output: `{ "result": { "key": "key.keyboard.w", "action": "hold", "release_at_tick": 1234 } }`.
 - A held key is reasserted every tick, so it survives opening and closing a screen; `press` holds

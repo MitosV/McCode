@@ -53,40 +53,45 @@ public final class InputController {
 	}
 
 	/**
+	 * @param name one key, or a combination joined with {@code +} ({@code f3+b}): keys go down in order and up in reverse
 	 * @param action "press", "release", "tap" or "hold"
 	 * @param holdTicks only for "hold": how many ticks to keep it down before releasing
 	 */
 	public JsonObject key(MinecraftClient client, String name, String action, int holdTicks, int mods) {
-		var key = KeyResolver.resolve(client, name);
+		var keys = resolveCombination(client, name);
+		var allMods = mods | modifierBits(keys);
 		var result = new JsonObject();
-		result.addProperty("key", key.getTranslationKey());
+		result.addProperty("key", String.join("+", keys.stream().map(InputUtil.Key::getTranslationKey).toList()));
 		result.addProperty("action", action);
 
 		switch (action) {
-			case "press" -> {
-				dispatch(client, key, GLFW.GLFW_PRESS, mods);
-				held.put(key, new Held(key, Long.MAX_VALUE));
-			}
-			case "release" -> {
-				held.remove(key);
-				dispatch(client, key, GLFW.GLFW_RELEASE, mods);
-			}
+			case "press" -> keys.forEach(key -> pressHeld(client, key, Long.MAX_VALUE, allMods));
+			case "release" -> keys.reversed().forEach(key -> releaseHeld(client, key, allMods));
 			case "tap" -> {
-				dispatch(client, key, GLFW.GLFW_PRESS, mods);
-				dispatch(client, key, GLFW.GLFW_RELEASE, mods);
+				keys.forEach(key -> pressHeld(client, key, Long.MAX_VALUE, allMods));
+				keys.reversed().forEach(key -> releaseHeld(client, key, allMods));
 			}
 			case "hold" -> {
 				if (holdTicks <= 0) {
 					throw BridgeException.badArgs("'hold' needs hold_ticks > 0");
 				}
-				dispatch(client, key, GLFW.GLFW_PRESS, mods);
-				held.put(key, new Held(key, tick + holdTicks));
+				keys.forEach(key -> pressHeld(client, key, tick + holdTicks, allMods));
 				result.addProperty("release_at_tick", tick + holdTicks);
 			}
 			default -> throw BridgeException.badArgs(
 					"action must be press, release, tap or hold; got '" + action + "'");
 		}
 		return result;
+	}
+
+	/** Minecraft reads combinations (F3 + B, Ctrl, Shift) from GLFW instead of its own key events. */
+	public boolean isKeyboardKeyHeld(int keyCode) {
+		for (var key : held.keySet()) {
+			if (key.getCategory() == InputUtil.Type.KEYSYM && key.getCode() == keyCode) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public JsonObject releaseAll(MinecraftClient client) {
@@ -185,6 +190,44 @@ public final class InputController {
 		return result;
 	}
 
+	private List<InputUtil.Key> resolveCombination(MinecraftClient client, String name) {
+		if (name.length() < 2 || !name.contains("+")) {
+			return List.of(KeyResolver.resolve(client, name));
+		}
+		var keys = new ArrayList<InputUtil.Key>();
+		for (var part : name.split("\\+", -1)) {
+			if (part.isBlank()) {
+				throw BridgeException.badArgs("empty key in combination '" + name + "'");
+			}
+			keys.add(KeyResolver.resolve(client, part.trim()));
+		}
+		return keys;
+	}
+
+	private int modifierBits(List<InputUtil.Key> keys) {
+		var bits = 0;
+		for (var key : keys) {
+			bits |= switch (key.getCode()) {
+				case GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT -> GLFW.GLFW_MOD_SHIFT;
+				case GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL -> GLFW.GLFW_MOD_CONTROL;
+				case GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT -> GLFW.GLFW_MOD_ALT;
+				case GLFW.GLFW_KEY_LEFT_SUPER, GLFW.GLFW_KEY_RIGHT_SUPER -> GLFW.GLFW_MOD_SUPER;
+				default -> 0;
+			};
+		}
+		return bits;
+	}
+
+	private void pressHeld(MinecraftClient client, InputUtil.Key key, long releaseAtTick, int mods) {
+		held.put(key, new Held(key, releaseAtTick));
+		dispatch(client, key, GLFW.GLFW_PRESS, mods);
+	}
+
+	private void releaseHeld(MinecraftClient client, InputUtil.Key key, int mods) {
+		held.remove(key);
+		dispatch(client, key, GLFW.GLFW_RELEASE, mods);
+	}
+
 	/** Mouse buttons have their own callback in Minecraft, hence the branch. */
 	private void dispatch(MinecraftClient client, InputUtil.Key key, int action, int mods) {
 		long window = client.getWindow().getHandle();
@@ -199,7 +242,7 @@ public final class InputController {
 		if (held.isEmpty()) {
 			return;
 		}
-		for (Held entry : List.copyOf(held.values())) {
+		for (Held entry : List.copyOf(held.values()).reversed()) {
 			if (tick >= entry.releaseAtTick()) {
 				held.remove(entry.key());
 				dispatch(client, entry.key(), GLFW.GLFW_RELEASE, 0);

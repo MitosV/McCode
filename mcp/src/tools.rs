@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::bridge::{self, Endpoint, Pool, Target};
+use crate::account;
 use crate::bridge_jar;
 use crate::discovery;
 use crate::doctor::Check;
@@ -64,7 +65,8 @@ impl McCode {
     /// Start a Minecraft client or server of the project and wait until its bridge answers.
     #[tool(name = "launch")]
     async fn launch(&self, Parameters(args): Parameters<LaunchArgs>) -> Result<Json<LaunchOutput>, CallToolResult> {
-        launch_instance(args.side, args.headless, args.join.as_deref())
+        let extras = LaunchExtras { address: args.address, mods_dir: args.mods_dir, online: args.online };
+        launch_instance(args.side, args.headless, args.join.as_deref(), &extras)
             .await
             .map(Json)
             .map_err(tool_error)
@@ -173,7 +175,7 @@ impl McCode {
             .map_err(tool_error)
     }
 
-    /// Press, release, tap or hold a key of the client; a hold needs `hold_ticks`.
+    /// Press, release, tap or hold a key or a key combination (`f3+b`) of the client; a hold needs `hold_ticks`.
     #[tool(name = "press_key")]
     async fn press_key(&self, Parameters(args): Parameters<PressKeyArgs>) -> Result<Json<OpOutput>, CallToolResult> {
         let mut op_args = Map::new();
@@ -316,6 +318,23 @@ pub struct LaunchArgs {
     /// Id of a live server instance of this project the client joins right after start, e.g. `server-1`.
     #[serde(default)]
     pub join: Option<String>,
+    /// `host:port` of an external server the client joins right after start; excludes `join`.
+    #[serde(default)]
+    pub address: Option<String>,
+    /// Extra mods to load: a jar or a folder of jars, relative to the project root or absolute.
+    #[serde(default)]
+    pub mods_dir: Option<String>,
+    /// Sign the client in with the Microsoft account stored by `mccode login`, for online-mode servers.
+    #[serde(default)]
+    pub online: bool,
+}
+
+/// Launch settings beyond the project's own run configuration.
+#[derive(Debug, Default)]
+pub struct LaunchExtras {
+    pub address: Option<String>,
+    pub mods_dir: Option<String>,
+    pub online: bool,
 }
 
 /// Arguments of the `instances` tool.
@@ -411,7 +430,7 @@ pub struct PressKeyArgs {
     /// Instance id, e.g. `client-1`; the only live client of this project when omitted.
     #[serde(default)]
     pub instance: Option<String>,
-    /// Key name as Minecraft knows it, e.g. `w`, `space`, `key.mouse.left`, `escape`.
+    /// Key name as Minecraft knows it, e.g. `w`, `space`, `key.mouse.left`, `escape`, or a combination joined with `+`, e.g. `f3+b`, `left.control+a`.
     pub key: String,
     /// `tap` (default), `press`, `release` or `hold`.
     #[serde(default)]
@@ -636,16 +655,30 @@ pub async fn list_runs() -> anyhow::Result<RunsOutput> {
     })
 }
 
-pub async fn launch_instance(side: Side, headless: bool, join: Option<&str>) -> anyhow::Result<LaunchOutput> {
+pub async fn launch_instance(side: Side, headless: bool, join: Option<&str>, extras: &LaunchExtras) -> anyhow::Result<LaunchOutput> {
     let root = project_root()?;
-    let join_port = match join {
-        Some(id) => {
-            if side != Side::Client {
-                return Err(anyhow!("join needs a client launch, not a server"));
+    if side != Side::Client && (join.is_some() || extras.address.is_some() || extras.online) {
+        return Err(anyhow!("join, address and online need a client launch, not a server"));
+    }
+    let join_address = match (join, &extras.address) {
+        (Some(_), Some(_)) => return Err(anyhow!("give either join (a server instance id) or address (host:port), not both")),
+        (Some(id), None) => Some(format!("127.0.0.1:{}", join_game_port(&instances::list(Some(&root)), id)?)),
+        (None, address) => address.clone(),
+    };
+    let mods_dir = match &extras.mods_dir {
+        Some(dir) => {
+            let path = root.join(dir);
+            if !path.exists() {
+                return Err(anyhow!("mods_dir {} does not exist", path.display()));
             }
-            Some(join_game_port(&instances::list(Some(&root)), id)?)
+            Some(path)
         }
         None => None,
+    };
+    let session = if extras.online {
+        Some(tokio::task::spawn_blocking(account::session).await.context("the sign-in task failed")??)
+    } else {
+        None
     };
     let bridge_jar = bridge_jar::path()?;
     let task = match side {
@@ -665,7 +698,9 @@ pub async fn launch_instance(side: Side, headless: bool, join: Option<&str>) -> 
             bridge_jar,
             extra_jvm_args: Vec::new(),
             username: None,
-            join_port,
+            join_address,
+            mods_dir,
+            session,
         },
     )
     .await?;

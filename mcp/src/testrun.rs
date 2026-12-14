@@ -442,7 +442,7 @@ async fn execute(
             },
             None => None,
         };
-        match tools::launch_instance(instance.side, instance.headless, join.as_deref()).await {
+        match tools::launch_instance(instance.side, instance.headless, join.as_deref(), &tools::LaunchExtras::default()).await {
             Ok(output) => launched.push(Launched {
                 alias: instance.alias.clone(),
                 side: instance.side,

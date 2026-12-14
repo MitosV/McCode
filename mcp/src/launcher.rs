@@ -20,6 +20,7 @@ use libc::{ESRCH, SIGKILL, SIGTERM, killpg, pid_t};
 #[cfg(windows)]
 use std::process::Command as StdCommand;
 
+use crate::account::Session;
 use crate::instances;
 use crate::model::{InstanceRecord, RunConfig, Side};
 use crate::paths;
@@ -48,7 +49,12 @@ pub struct LaunchOptions {
     pub bridge_jar: PathBuf,
     pub extra_jvm_args: Vec<String>,
     pub username: Option<String>,
-    pub join_port: Option<u16>,
+    /// `host:port` the client joins right after start.
+    pub join_address: Option<String>,
+    /// Extra mods (a jar or a folder of jars) loaded next to the bridge.
+    pub mods_dir: Option<PathBuf>,
+    /// Online-mode account; its token goes on the command line, never into the argfile on disk.
+    pub session: Option<Session>,
 }
 
 pub fn free_port() -> anyhow::Result<u16> {
@@ -127,6 +133,7 @@ pub async fn launch(project_root: &Path, run: &RunConfig, opts: LaunchOptions) -
     let mut cmd = Command::new(program);
     cmd.args(leading)
         .arg(format!("@{}", argfile.display()))
+        .args(opts.session.as_ref().map(session_args).into_iter().flatten())
         .current_dir(&game_dir)
         .stdin(Stdio::null())
         .stdout(Stdio::from(log))
@@ -227,7 +234,7 @@ pub fn log_tail(rec: &InstanceRecord, lines: usize) -> String {
 fn argfile_tokens(run: &RunConfig, opts: &LaunchOptions, port: u16, server_port: Option<u16>, game_dir: &Path, token: &str) -> Vec<String> {
     let mut tokens = Vec::with_capacity(run.jvm_args.len() + run.args.len() + opts.extra_jvm_args.len() + 10);
     tokens.extend(run.jvm_args.iter().cloned());
-    tokens.push(format!("-Dfabric.addMods={}", opts.bridge_jar.display()));
+    tokens.push(add_mods(&opts.bridge_jar, opts.mods_dir.as_deref()));
     tokens.push(format!("-Dmccode.headless={}", opts.headless));
     tokens.push(match opts.side {
         Side::Client => format!("-Dmccode.client.port={port}"),
@@ -247,9 +254,12 @@ fn argfile_tokens(run: &RunConfig, opts: &LaunchOptions, port: u16, server_port:
             tokens.push("--gameDir".to_string());
             tokens.push(game_dir.display().to_string());
             tokens.push("--username".to_string());
-            tokens.push(opts.username.clone().unwrap_or_else(|| opts.id.replace('-', "")));
-            if let Some(join_port) = opts.join_port {
-                tokens.extend(quick_play_args(join_port));
+            tokens.push(match &opts.session {
+                Some(session) => session.name.clone(),
+                None => opts.username.clone().unwrap_or_else(|| opts.id.replace('-', "")),
+            });
+            if let Some(address) = &opts.join_address {
+                tokens.extend(quick_play_args(address));
             }
         }
         Side::Server => tokens.push("--nogui".to_string()),
@@ -257,9 +267,25 @@ fn argfile_tokens(run: &RunConfig, opts: &LaunchOptions, port: u16, server_port:
     tokens
 }
 
-fn quick_play_args(port: u16) -> [String; 2] {
-    ["--quickPlayMultiplayer".to_string(), format!("127.0.0.1:{port}")]
+fn quick_play_args(address: &str) -> [String; 2] {
+    ["--quickPlayMultiplayer".to_string(), address.to_string()]
 }
+
+fn add_mods(bridge_jar: &Path, mods_dir: Option<&Path>) -> String {
+    match mods_dir {
+        Some(dir) => format!("-Dfabric.addMods={}{}{}", bridge_jar.display(), PATH_LIST_SEPARATOR, dir.display()),
+        None => format!("-Dfabric.addMods={}", bridge_jar.display()),
+    }
+}
+
+fn session_args(session: &Session) -> [String; 6] {
+    ["--uuid".to_string(), session.uuid.clone(), "--accessToken".to_string(), session.access_token.clone(), "--userType".to_string(), "msa".to_string()]
+}
+
+#[cfg(windows)]
+const PATH_LIST_SEPARATOR: char = ';';
+#[cfg(not(windows))]
+const PATH_LIST_SEPARATOR: char = ':';
 
 fn write_server_properties(game_dir: &Path, port: u16) -> anyhow::Result<()> {
     let path = game_dir.join("server.properties");
@@ -435,7 +461,9 @@ mod tests {
             bridge_jar: PathBuf::from("/cache/mccode/bridge.jar"),
             extra_jvm_args: vec!["-Dfoo=bar".to_string()],
             username: None,
-            join_port: None,
+            join_address: None,
+            mods_dir: None,
+            session: None,
         }
     }
 
@@ -528,16 +556,28 @@ mod tests {
     fn a_client_with_a_join_port_gets_the_quick_play_args() {
         let run = run_config();
         let mut opts = options(Side::Client);
-        opts.join_port = Some(25565);
+        opts.join_address = Some("127.0.0.1:25565".to_string());
         let joined = argfile_tokens(&run, &opts, 25566, Some(25567), Path::new("/game"), "abc123");
 
         assert_eq!(joined[joined.len() - 2..], ["--quickPlayMultiplayer", "127.0.0.1:25565"]);
-        assert_eq!(quick_play_args(25565), ["--quickPlayMultiplayer", "127.0.0.1:25565"]);
 
-        opts.join_port = None;
+        opts.join_address = None;
         let alone = argfile_tokens(&run, &opts, 25566, Some(25567), Path::new("/game"), "abc123");
 
         assert!(!alone.iter().any(|token| token == "--quickPlayMultiplayer"));
+    }
+
+    #[test]
+    fn an_online_client_uses_its_account_name_and_extra_mods_but_keeps_the_token_off_disk() {
+        let run = run_config();
+        let mut opts = options(Side::Client);
+        opts.mods_dir = Some(PathBuf::from("/pack/mods"));
+        opts.session = Some(Session { name: "Player".to_string(), uuid: "u".to_string(), access_token: "secret".to_string() });
+        let tokens = argfile_tokens(&run, &opts, 25566, Some(25567), Path::new("/game"), "abc123");
+
+        assert!(tokens.contains(&format!("-Dfabric.addMods=/cache/mccode/bridge.jar{PATH_LIST_SEPARATOR}/pack/mods")));
+        assert!(tokens.windows(2).any(|pair| pair == ["--username", "Player"]));
+        assert!(!tokens.iter().any(|token| token.contains("secret")));
     }
 
     #[test]

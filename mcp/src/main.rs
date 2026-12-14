@@ -1,3 +1,4 @@
+mod account;
 mod bridge;
 mod bridge_jar;
 mod discovery;
@@ -48,7 +49,18 @@ enum Command {
         /// Id of a live server instance of this project the client joins right after start.
         #[arg(long)]
         join: Option<String>,
+        /// `host:port` of an external server the client joins right after start.
+        #[arg(long, conflicts_with = "join")]
+        address: Option<String>,
+        /// Extra mods to load: a jar or a folder of jars.
+        #[arg(long)]
+        mods_dir: Option<String>,
+        /// Sign in with the Microsoft account stored by `mccode login`.
+        #[arg(long)]
+        online: bool,
     },
+    /// Sign in a Microsoft account for online-mode servers (device code; needs MCCODE_MSA_CLIENT_ID).
+    Login,
     /// List the running instances of the project.
     Instances {
         /// List the instances of every project.
@@ -144,7 +156,15 @@ async fn main() -> anyhow::Result<()> {
             }
             Ok(())
         }
-        Command::Launch { side, visible, join } => print_json(&tools::launch_instance(side.into(), !visible, join.as_deref()).await?),
+        Command::Launch { side, visible, join, address, mods_dir, online } => {
+            let extras = tools::LaunchExtras { address, mods_dir, online };
+            print_json(&tools::launch_instance(side.into(), !visible, join.as_deref(), &extras).await?)
+        }
+        Command::Login => {
+            let name = tokio::task::spawn_blocking(account::login).await.context("the sign-in task failed")??;
+            println!("signed in as {name}");
+            Ok(())
+        }
         Command::Instances { all } => print_json(&tools::list_instances(all)?),
         Command::Stop { id } => print_json(&tools::stop_instance(&id).await?),
         Command::Logs { id, lines } => print_json(&tools::read_logs(&id, lines, None)?),
@@ -271,7 +291,7 @@ mod tests {
     #[test]
     fn parses_launch_side_visible_and_join() {
         match parse(&["mccode", "launch", "client"]) {
-            Command::Launch { side, visible, join } => {
+            Command::Launch { side, visible, join, .. } => {
                 assert!(matches!(side, SideArg::Client));
                 assert!(!visible);
                 assert!(join.is_none());
@@ -280,7 +300,7 @@ mod tests {
         }
 
         match parse(&["mccode", "launch", "server", "--visible"]) {
-            Command::Launch { side, visible, join } => {
+            Command::Launch { side, visible, join, .. } => {
                 assert!(matches!(side, SideArg::Server));
                 assert!(visible);
                 assert!(join.is_none());
@@ -289,7 +309,7 @@ mod tests {
         }
 
         match parse(&["mccode", "launch", "client", "--join", "server-1"]) {
-            Command::Launch { side, visible, join } => {
+            Command::Launch { side, visible, join, .. } => {
                 assert!(matches!(side, SideArg::Client));
                 assert!(!visible);
                 assert_eq!(join.as_deref(), Some("server-1"));

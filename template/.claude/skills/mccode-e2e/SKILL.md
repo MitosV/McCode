@@ -18,8 +18,8 @@ session: stop every instance you started.
    60 s). The integrated server bridge of a client only answers while it is in a world.
 4. Set up with `command`: `time set noon`, `gamemode creative @a`, `give`, `tp`. Read
    `result.ok` and `result.output` of every command.
-5. Act: `look` (`yaw`/`pitch`, or shifts with `relative`), `press_key` (`key`, `action`:
-   `tap`, `press`, `release` or `hold` with `hold_ticks`), `type_text`, `send_chat` (a leading `/`
+5. Act: `look` (`yaw`/`pitch`, or shifts with `relative`), `press_key` (`key`, or a combination
+   such as `f3+b`; `action`: `tap`, `press`, `release` or `hold` with `hold_ticks`), `type_text`, `send_chat` (a leading `/`
    sends a command), `wait_ticks` (20 ticks per second, 400 at most).
 6. Verify: `player_state`, `world_state` and `screen_info` for numbers, `screenshot` for what the
    client shows (`inline: true` to get the image too; the file is always saved under the game
